@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e56d8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Phase10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Phase10</title>
+<style>
+:root{
+  --bg:#f3f1ec;--card:#fff;--ink:#1b2033;--mut:#6b7185;--line:#e2dfd6;
+  --pri:#1e56d8;--onpri:#fff;--acc:#e0463a;--ok:#2f8f5b;--gold:#d9a521;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12151f;--card:#1c2132;--ink:#eef0f6;--mut:#9aa1b8;--line:#2c3350;
+  --pri:#5b7cff;--onpri:#fff;--acc:#ff6a5c;--ok:#4cc58a;--gold:#f0bf3c}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+h1{font-size:1.4rem;margin:18px 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+p.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+.logo{display:flex;gap:6px;align-items:center;margin-top:18px}
+.logo i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+button.danger{color:var(--acc)}
+button.big{width:100%;padding:15px;font-size:1.05rem}
+button:disabled{opacity:.4;cursor:default}
+button:active:not(:disabled){transform:scale(.98)}
+input[type=text],input[type=number]{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1}
+.stack>*+*{margin-top:8px}
+.pl{display:flex;align-items:center;gap:12px}
+.dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.pl .nm{font-weight:600;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .ph{color:var(--mut);font-size:.88rem}
+.posn{font-size:1.5rem;font-weight:800;width:30px;text-align:center;flex:none;color:var(--mut)}
+.posn.p1{color:var(--gold)}
+.pts{margin-left:auto;text-align:right;flex:none}
+.pts b{font-size:1.5rem;display:block;line-height:1}
+.pts span{font-size:.75rem;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}
+.bar>div{height:100%;background:var(--ok);border-radius:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:8px 12px;border-radius:999px;font-size:.9rem}
+.tog{padding:9px 12px;font-size:.9rem;border-radius:999px}
+.tog.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tog.out.on{background:var(--gold);border-color:var(--gold);color:#222}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:.78rem}
+td.ok{color:var(--ok);font-weight:600}
+details{margin:10px 0}
+summary{cursor:pointer;padding:10px 2px;font-weight:600}
+ol.phases{margin:0;padding-left:22px;font-size:.92rem}
+.rank{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rank:last-child{border:0}
+.pos{font-size:1.4rem;width:34px;text-align:center}
+.win{border:2px solid var(--gold)}
+.hint{color:var(--mut);font-size:.85rem}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const PHASES=[
+ "2 tríos",
+ "1 trío + 1 escalera de 4",
+ "1 cuarteto + 1 escalera de 4",
+ "1 escalera de 7",
+ "1 escalera de 8",
+ "1 escalera de 9",
+ "2 cuartetos",
+ "7 cartas de un color",
+ "1 grupo de 5 + 1 grupo de 2",
+ "1 grupo de 5 + 1 grupo de 3"
+];
+const COLORS=["#e0463a","#2d6cdf","#2f8f5b","#e0a61a","#8a4fd0","#16a3a3"];
+const KEY="fase10-partida";
+const $app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- estado ---------- */
+let G=null;            // {names:[], rounds:[{e:[{c,p}],out}], ended:bool}
+let setupNames=["",""];
+let draft=null;        // mano en curso
+let view="setup";
+let histBack="game";
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{G?localStorage.setItem(KEY,JSON.stringify(G)):localStorage.removeItem(KEY)}catch(e){}}
+
+function stats(){
+  return G.names.map((name,i)=>{
+    let done=0,pts=0;
+    G.rounds.forEach(r=>{if(r.e[i].c)done++;pts+=r.e[i].p});
+    return {i,name,phase:Math.min(done+1,11),pts};
+  });
+}
+const finished=s=>s.phase>10;
+function isOver(){return G.ended||stats().some(finished)}
+const ini=n=>(n.trim()[0]||"?").toUpperCase();
+function ranking(){
+  const S=stats().sort((a,b)=>(b.phase-a.phase)||(a.pts-b.pts)||(a.i-b.i));
+  S.forEach(s=>{s.pos=1+S.filter(o=>o.phase>s.phase||(o.phase===s.phase&&o.pts<s.pts)).length});
+  return S;
+}
+
+/* ---------- vistas ---------- */
+function render(){
+  if(view==="setup")return renderSetup();
+  if(view==="round")return renderRound();
+  if(view==="end")return renderEnd();
+  if(view==="hist")return renderHist();
+  return renderGame();
+}
+
+function header(t,s){
+  return `<div class="logo"><i style="background:#e0463a"></i><i style="background:#2d6cdf"></i><i style="background:#2f8f5b"></i><i style="background:#e0a61a"></i></div><h1>${t}</h1><p class="sub">${s||""}</p>`;
+}
+
+/* Preparación */
+function renderSetup(){
+  $app.innerHTML=header("Phase10","Anota los jugadores de esta partida (de 2 a 6). Los nombres se borran al terminar.")+
+  `<div class="card stack" id="names">${setupNames.map((n,i)=>`
+    <div class="row">
+      <div class="dot" style="background:${COLORS[i]}">${i+1}</div>
+      <input type="text" class="grow" maxlength="16" placeholder="Jugador ${i+1}" value="${esc(n)}" data-i="${i}" autocomplete="off">
+      ${setupNames.length>2?`<button data-del="${i}" aria-label="Quitar" class="danger">✕</button>`:""}
+    </div>`).join("")}
+  </div>
+  <div class="row">
+    <button id="add" class="grow" ${setupNames.length>=6?"disabled":""}>+ Añadir jugador</button>
+  </div>
+  <div class="sticky"><button id="start" class="pri big">Empezar partida</button></div>
+  <details><summary>Ver las 10 fases</summary><div class="card"><ol class="phases">${PHASES.map(p=>`<li>${p}</li>`).join("")}</ol></div></details>`;
+
+  $app.querySelectorAll("input[data-i]").forEach(el=>el.oninput=()=>{setupNames[+el.dataset.i]=el.value});
+  $app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{setupNames.splice(+b.dataset.del,1);renderSetup()});
+  document.getElementById("add").onclick=()=>{setupNames.push("");renderSetup();
+    const ins=$app.querySelectorAll("input[data-i]");ins[ins.length-1].focus()};
+  document.getElementById("start").onclick=()=>{
+    const names=setupNames.map((n,i)=>n.trim()||("Jugador "+(i+1)));
+    G={names,rounds:[],ended:false};save();view="game";render();
+  };
+}
+
+/* Marcador */
+function renderGame(){
+  const S=ranking();
+  const hist=`<button id="hist" class="big" style="margin-top:4px" ${G.rounds.length?"":"disabled"}>📋 Ver historial de manos (${G.rounds.length})</button>`;
+
+  $app.innerHTML=header("Phase10",`Mano ${G.rounds.length+1}`)+
+  S.map(s=>`<div class="card"><div class="pl">
+      <div class="posn ${s.pos===1?"p1":""}">${s.pos}</div>
+      <div class="dot" style="background:${COLORS[s.i]}">${esc(ini(s.name))}</div>
+      <div style="min-width:0"><div class="nm">${esc(s.name)}</div>
+        <div class="ph">${s.phase>10?"¡Fase 10 completada!":`Fase ${s.phase} · ${PHASES[s.phase-1]}`}</div></div>
+      <div class="pts"><b>${s.pts}</b><span>puntos</span></div>
+    </div><div class="bar"><div style="width:${Math.min(s.phase-1,10)*10}%"></div></div></div>`).join("")+
+  `<div class="sticky"><button id="round" class="pri big">Anotar mano</button></div>`+
+  hist+
+  `<details><summary>Ver las 10 fases</summary><div class="card"><ol class="phases">${PHASES.map(p=>`<li>${p}</li>`).join("")}</ol></div></details>
+  <div class="row" style="margin-top:6px">
+    <button id="undo" class="grow" ${G.rounds.length?"":"disabled"}>Deshacer última mano</button>
+    <button id="stop" class="grow danger">Terminar partida</button>
+  </div>`;
+
+  document.getElementById("round").onclick=()=>{
+    draft=G.names.map(()=>({c:false,p:"",out:false}));view="round";render();window.scrollTo(0,0);
+  };
+  document.getElementById("hist").onclick=()=>{histBack="game";view="hist";render();window.scrollTo(0,0)};
+  document.getElementById("undo").onclick=()=>{
+    if(G.rounds.length&&confirm("¿Deshacer la última mano anotada?")){G.rounds.pop();G.ended=false;save();renderGame()}
+  };
+  document.getElementById("stop").onclick=()=>{
+    if(confirm("¿Terminar la partida ahora? Se mostrará la clasificación.")){G.ended=true;save();view="end";render();window.scrollTo(0,0)}
+  };
+}
+
+/* Historial */
+function renderHist(){
+  const n=G.names.length,done=Array(n).fill(0),tot=Array(n).fill(0);
+  const cards=G.rounds.map((r,k)=>{
+    const rows=r.e.map((x,i)=>{
+      const ph=done[i]+1; if(x.c)done[i]++; tot[i]+=x.p;
+      return `<div class="rank" style="padding:8px 0">
+        <div class="dot" style="background:${COLORS[i]}">${esc(ini(G.names[i]))}</div>
+        <div style="min-width:0"><div class="nm" style="font-weight:600">${esc(G.names[i])}${r.out===i?" ★":""}</div>
+          <div class="ph">Fase ${ph}: ${x.c?"<span style='color:var(--ok);font-weight:600'>completada ✓</span>":"no completada"}${r.out===i?" · salió primero":""}</div></div>
+        <div class="pts"><b style="font-size:1.2rem">+${x.p}</b><span>total ${tot[i]}</span></div></div>`;
+    }).join("");
+    return `<div class="card"><h2>Mano ${k+1}</h2>${rows}</div>`;
+  }).reverse().join("");
+  $app.innerHTML=header("Historial",`${G.rounds.length} ${G.rounds.length===1?"mano jugada":"manos jugadas"} · la más reciente arriba`)+
+    (cards||`<div class="card hint">Todavía no hay manos anotadas.</div>`)+
+    `<div class="sticky"><button id="bk" class="pri big">Volver</button></div>`;
+  document.getElementById("bk").onclick=()=>{view=histBack;render();window.scrollTo(0,0)};
+}
+
+/* Anotar mano */
+function renderRound(){
+  const S=stats();
+  $app.innerHTML=header(`Mano ${G.rounds.length+1}`,"Marca quién salió primero, quién completó su fase y los puntos de las cartas que le quedaron.")+
+  S.map((s,i)=>{
+    const d=draft[i];
+    return `<div class="card" data-card="${i}">
+      <div class="pl"><div class="dot" style="background:${COLORS[i]}">${esc(ini(s.name))}</div>
+      <div style="min-width:0"><div class="nm">${esc(s.name)}</div><div class="ph">Fase ${s.phase} · ${PHASES[s.phase-1]}</div></div></div>
+      <div class="chips">
+        <button class="tog out ${d.out?"on":""}" data-out="${i}">★ Salió primero</button>
+        <button class="tog ${d.c?"on":""}" data-c="${i}" ${d.out?"disabled":""}>✓ Completó la fase</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="number" inputmode="numeric" min="0" placeholder="Puntos en mano" class="grow" data-p="${i}" value="${d.out?0:esc(d.p)}" ${d.out?"disabled":""}>
+        <button data-clr="${i}" ${d.out?"disabled":""}>Borrar</button>
+      </div>
+      <div class="chips">${[5,10,15,25].map(v=>`<button class="chip" data-add="${i}" data-v="${v}" ${d.out?"disabled":""}>+${v}</button>`).join("")}</div>
+    </div>`;}).join("")+
+  `<p class="hint">Valores: 1–9 = 5 · 10–12 = 10 · Salto = 15 · Comodín = 25. Pulsa los botones +5, +10… para sumar carta a carta.</p>
+  <div class="sticky"><div class="row"><button id="cancel">Cancelar</button><button id="ok" class="pri grow">Guardar mano</button></div></div>`;
+
+  $app.querySelectorAll("[data-out]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.out,was=draft[i].out;
+    draft.forEach(d=>d.out=false);
+    if(!was){draft[i].out=true;draft[i].c=true;draft[i].p="0"}
+    renderRound();
+  });
+  $app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const i=+b.dataset.c;draft[i].c=!draft[i].c;renderRound()});
+  $app.querySelectorAll("input[data-p]").forEach(el=>el.oninput=()=>{draft[+el.dataset.p].p=el.value});
+  $app.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.add;draft[i].p=String((parseInt(draft[i].p)||0)+ +b.dataset.v);
+    $app.querySelector(`input[data-p="${i}"]`).value=draft[i].p;
+  });
+  $app.querySelectorAll("[data-clr]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.clr;draft[i].p="";$app.querySelector(`input[data-p="${i}"]`).value="";
+  });
+  document.getElementById("cancel").onclick=()=>{view="game";render()};
+  document.getElementById("ok").onclick=()=>{
+    const out=draft.findIndex(d=>d.out);
+    G.rounds.push({out,e:draft.map(d=>({c:d.c,p:d.out?0:Math.max(0,parseInt(d.p)||0)}))});
+    save();draft=null;
+    view=isOver()?"end":"game";render();window.scrollTo(0,0);
+  };
+}
+
+/* Final */
+function renderEnd(){
+  const R=ranking();
+  const top=R.filter(r=>r.phase===R[0].phase&&r.pts===R[0].pts);
+  const medals=["🥇","🥈","🥉"];
+  $app.innerHTML=header("Fin de la partida",
+    top.length>1?`Empate: ${top.map(t=>esc(t.name)).join(" y ")}`:`¡Gana ${esc(top[0].name)}!`)+
+  `<div class="card">${R.map((r,k)=>`<div class="rank">
+      <div class="pos">${medals[r.pos-1]||r.pos}</div>
+      <div class="dot" style="background:${COLORS[r.i]}">${esc(ini(r.name))}</div>
+      <div style="min-width:0"><div class="nm" style="font-weight:600">${esc(r.name)}</div>
+        <div class="ph">${r.phase>10?"Completó las 10 fases":`Llegó a la fase ${r.phase}`}</div></div>
+      <div class="pts"><b>${r.pts}</b><span>puntos</span></div></div>`).join("")}</div>
+  <p class="hint">Al pulsar «Nueva partida» se borran los nombres y todos los datos de esta partida.</p>
+  <div class="sticky">
+    <button id="new" class="pri big">Nueva partida</button>
+  </div>
+  <button id="hist" class="big" ${G.rounds.length?"":"disabled"} style="margin-top:8px">📋 Ver historial de manos</button>
+  <button id="back" class="big" ${G.rounds.length?"":"disabled"} style="margin-top:8px">Volver y deshacer la última mano</button>`;
+  document.getElementById("hist").onclick=()=>{histBack="end";view="hist";render();window.scrollTo(0,0)};
+
+  document.getElementById("new").onclick=()=>{G=null;save();setupNames=["",""];view="setup";render();window.scrollTo(0,0)};
+  document.getElementById("back").onclick=()=>{G.rounds.pop();G.ended=false;save();view="game";render()};
+}
+
+/* ---------- inicio ---------- */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+G=load();
+if(G&&Array.isArray(G.names)){view=isOver()?"end":"game"}else{G=null;view="setup"}
+render();
+</script>
+</body>
+</html>

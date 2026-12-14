@@ -1,0 +1,15 @@
+{
+  "name": "Phase10",
+  "short_name": "Phase10",
+  "description": "Marcador para el juego Phase 10",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e56d8",
+  "theme_color": "#1e56d8",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
